@@ -599,7 +599,8 @@ function onboarding() {
       <p class="kicker">1 / 3</p>
       <h2>Wie heißt du?</h2>
       <p class="lead">Dein Name taucht in den Gesprächen auf – z. B. bei „Me llamo …“.</p>
-      <input class="big-input" id="obName" maxlength="24" placeholder="Dein Vorname" value="${esc(draft.name)}" autocomplete="given-name">
+      <input class="big-input" id="obName" maxlength="24" placeholder="Dein Vorname" value="${esc(draft.name)}" autocomplete="given-name" autocapitalize="words" enterkeyhint="next">
+      <div class="ob-hello" id="obHello" aria-live="polite" ${draft.name ? '' : 'hidden'}><span class="ob-hello-es">¡Hola! Me llamo <b>${esc(draft.name)}</b>.</span><span class="ob-hello-de">So stellst du dich gleich auf Spanisch vor.</span></div>
       <button class="btn primary big wide" data-ob-next>Weiter</button>`,
     () => `
       <p class="kicker">2 / 3</p>
@@ -627,6 +628,11 @@ function onboarding() {
       stepN++; draw();
     });
     o.querySelector('#obName')?.addEventListener('keydown', e => { if (e.key === 'Enter') o.querySelector('[data-ob-next]').click(); });
+    o.querySelector('#obName')?.addEventListener('input', e => {
+      const v = e.target.value.trim(), hello = o.querySelector('#obHello');
+      hello.querySelector('b').textContent = v;
+      hello.hidden = !v;
+    });
     o.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { draft.goal = +b.dataset.g; draw(); });
     o.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { draft.variant = b.dataset.v; state.profile.variant = draft.variant; state.profile.voice = ''; draw(); say('¡Hola! Bienvenido a tu viaje.'); });
     o.querySelector('[data-ob-test]')?.addEventListener('click', () => { state.profile.variant = draft.variant; say('¡Hola! Bienvenido a tu viaje.'); });

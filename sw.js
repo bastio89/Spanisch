@@ -1,6 +1,6 @@
 // Service Worker: macht ¡Vamos! offline nutzbar (z. B. im Flugzeug oder ohne Roaming).
 // Bei jeder Änderung an den Dateien die Versionsnummer erhöhen.
-const CACHE = 'vamos-v2';
+const CACHE = 'vamos-v3';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/content.js', 'js/store.js', 'js/speech.js', 'js/lesson.js', 'js/icons.js',

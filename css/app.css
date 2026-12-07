@@ -215,7 +215,7 @@ button { cursor: pointer; }
 .field > span { font-size: 15px; display: flex; justify-content: space-between; }
 .field.inline { margin: 0; grid-template-columns: auto auto; align-items: center; gap: 10px; }
 input:not([type=checkbox]):not([type=range]):not([type=file]), select, textarea {
-  min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); font-size: 16px; width: 100%;
+  min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--ink); font-size: 16px; width: 100%;
 }
 input:focus, select:focus, textarea:focus { border-color: var(--blue); outline: none; }
 input[type=range] { width: 100%; accent-color: var(--blue); height: 32px; }
@@ -463,7 +463,15 @@ body.running .nav { display: none; }
 .ob-list { list-style: none; padding: 0; margin: 4px 0 10px; display: grid; gap: 12px; }
 .ob-list li { display: flex; gap: 12px; align-items: flex-start; background: rgba(255, 255, 255, .12); border-radius: 16px; padding: 12px 14px; }
 .ob-list .ic { color: var(--sun); margin-top: 2px; }
-.big-input { font-size: 22px !important; min-height: 60px !important; border: 0 !important; color: var(--ink) !important; background: #fff !important; font-weight: 800; }
+/* Namensfeld: feste, kontrastreiche Farben – unabhängig vom Hell-/Dunkelmodus */
+.big-input { font-size: 22px !important; min-height: 60px !important; border: 3px solid #fff !important; border-radius: 16px !important; color: #12245e !important; -webkit-text-fill-color: #12245e; caret-color: var(--blue); background: #fff !important; font-weight: 800; color-scheme: light; box-shadow: 0 4px 0 rgba(0, 0, 0, .14); transition: border-color .15s, box-shadow .15s; }
+.big-input::placeholder { color: #8a94ab; -webkit-text-fill-color: #8a94ab; opacity: 1; font-weight: 700; }
+.big-input:focus { border-color: var(--sun) !important; }
+.big-input:-webkit-autofill { -webkit-text-fill-color: #12245e; -webkit-box-shadow: 0 0 0 100px #fff inset; }
+.ob-hello { align-self: flex-end; max-width: 92%; display: grid; gap: 2px; background: #fff; color: #12245e; border-radius: 20px 20px 6px 20px; padding: 10px 16px 11px; box-shadow: 0 4px 0 rgba(0, 0, 0, .12); animation: pop .2s ease-out; }
+.ob-hello-es { font-size: 20px; font-weight: 900; overflow-wrap: anywhere; }
+.ob-hello-es b { color: var(--blue); }
+.ob-hello-de { font-size: 13px; font-weight: 700; color: #5b6372; }
 .ob-goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .goal-opt { min-height: 84px; border-radius: 18px; border: 3px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .1); color: #fff; display: grid; place-content: center; text-align: center; gap: 2px; padding: 10px; }
 .goal-opt b { font-size: 19px; }
