@@ -7,6 +7,7 @@ import {
 import { say, sfx, canSpeak, canListen, spanishVoices } from './speech.js';
 import { startSession, buildLesson, buildReview, esc } from './lesson.js';
 import { icon } from './icons.js';
+import { startSync, syncAvailable, syncInfo, onSync, formatKey, enableSync, connectSync, disableSync, syncNow } from './sync.js';
 
 const app = document.getElementById('app');
 const VIEWS = ['lernen', 'wiederholen', 'sprachfuehrer', 'profil'];
@@ -510,9 +511,11 @@ function vProfile() {
 
     ${reminderCard()}
 
+    ${syncCard()}
+
     <div class="card">
       <h3>Daten</h3>
-      <p class="muted">Dein Fortschritt wird auf diesem Gerät gespeichert. Mit einer Sicherung kannst du ihn auf ein anderes Gerät mitnehmen (z. B. vom Handy aufs Tablet).</p>
+      <p class="muted">Dein Fortschritt wird automatisch auf diesem Gerät gespeichert${syncInfo().key ? ' und über den Geräte-Sync abgeglichen' : ''}. Zusätzlich kannst du eine Sicherung als Datei aufbewahren.</p>
       <div class="row wrap">
         <button class="btn ghost" data-export>${icon('download', 18)} Sicherung speichern</button>
         <label class="btn ghost">${icon('upload', 18)} Sicherung laden<input type="file" id="importFile" accept="application/json,.json" hidden></label>
@@ -527,6 +530,7 @@ function vProfile() {
   </section>`;
 
   wireReminder();
+  wireSync();
   const p = state.profile;
   app.querySelector('#sName').addEventListener('change', e => { p.name = e.target.value.trim(); save(); });
   app.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { p.goal = +b.dataset.goal; save(); vProfile(); });
@@ -554,14 +558,120 @@ function vProfile() {
     importData(await f.text());
   };
   app.querySelector('[data-paste]').onclick = () => importData(app.querySelector('#pasteBox').value);
-  app.querySelector('[data-reset]').onclick = () => confirmBox('Fortschritt wirklich löschen?', 'Alle gelernten Wörter, XP, Serien und Abzeichen werden zurückgesetzt. Das lässt sich nicht rückgängig machen.', 'Löschen', () => { resetState(); toast('Fortschritt zurückgesetzt'); render(); });
+  app.querySelector('[data-reset]').onclick = () => confirmBox('Fortschritt wirklich löschen?', `Alle gelernten Wörter, XP, Serien und Abzeichen werden zurückgesetzt${syncInfo().key ? ' – auch auf deinen verbundenen Geräten' : ''}. Das lässt sich nicht rückgängig machen.`, 'Löschen', () => { resetState(); toast('Fortschritt zurückgesetzt'); render(); });
 }
+
+// ---- Geräte-Sync ----------------------------------------------------------------------
+
+function ago(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'gerade eben';
+  if (m < 60) return `vor ${m} Min.`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `vor ${h} Std.`;
+  return `am ${new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}`;
+}
+
+function syncStatusHTML(info = syncInfo()) {
+  const map = {
+    syncing: ['busy', 'Wird abgeglichen …'],
+    ok: ['ok', `Abgeglichen · ${ago(info.at)}`],
+    idle: ['ok', info.at ? `Zuletzt abgeglichen ${ago(info.at)}` : 'Noch nicht abgeglichen'],
+    offline: ['warn', 'Offline – wird automatisch nachgeholt'],
+    error: ['warn', 'Gerade keine Verbindung zum Server – neuer Versuch in Kürze'],
+  };
+  const [cls, text] = map[info.status] || map.idle;
+  return `<span class="sync-dot ${cls}"></span>${text}`;
+}
+
+function syncCard() {
+  if (!syncAvailable()) return '';
+  const info = syncInfo();
+  if (!info.key) return `
+    <div class="card sync" id="syncCard">
+      <h3>${icon('repeat', 20)} Geräte-Sync</h3>
+      <p class="muted">Lerne auf Handy und Tablet mit demselben Stand. Dein Fortschritt wird automatisch abgeglichen – ganz ohne Konto, mit einem persönlichen Sync-Schlüssel.</p>
+      <button class="btn primary" data-sync-on>Sync einschalten</button>
+      <details class="paste" id="syncJoin"><summary>Ich habe schon einen Sync-Schlüssel</summary>
+        <input id="syncKeyIn" class="sync-in" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false">
+        <button class="btn ghost" data-sync-join>Verbinden</button>
+      </details>
+    </div>`;
+  return `
+    <div class="card sync on" id="syncCard">
+      <h3>${icon('repeat', 20)} Geräte-Sync</h3>
+      <p class="sync-status" id="syncStatus">${syncStatusHTML(info)}</p>
+      <div class="sync-key"><span>Dein Sync-Schlüssel</span><code>${(g => `<span>${g.slice(0, 3).join('-')}-</span><span>${g.slice(3).join('-')}</span>`)(formatKey(info.key).split('-'))}</code></div>
+      <p class="muted">Auf deinem anderen Gerät: <b>Profil → Geräte-Sync → „Ich habe schon einen Sync-Schlüssel“</b>. Bewahre den Schlüssel gut auf, z. B. in deinen Notizen – wer ihn kennt, kann deinen Lernstand sehen.</p>
+      <div class="row wrap">
+        <button class="btn ghost" data-sync-share>${navigator.share ? 'Schlüssel teilen' : 'Schlüssel kopieren'}</button>
+        <button class="btn ghost" data-sync-now>Jetzt abgleichen</button>
+      </div>
+      <button class="btn link danger-text" data-sync-off>Sync auf diesem Gerät ausschalten</button>
+    </div>`;
+}
+
+async function joinWithKey(value, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Verbinde …'; }
+  const r = await connectSync(value);
+  if (btn) { btn.disabled = false; btn.textContent = 'Verbinden'; }
+  const msg = {
+    invalid: 'Der Schlüssel ist unvollständig. Er hat 24 Zeichen, z. B. ABCD-EFGH-…',
+    notfound: 'Diesen Schlüssel gibt es nicht. Bitte prüfe die Eingabe.',
+    offline: 'Keine Verbindung. Bitte versuche es gleich noch einmal.',
+  }[r];
+  if (msg) { toast(msg, 4200); return false; }
+  toast(`${icon('check', 18)} Verbunden – dein Fortschritt ist jetzt auf beiden Geräten`);
+  return true;
+}
+
+function wireSync() {
+  const card = app.querySelector('#syncCard');
+  if (!card) return;
+  card.querySelector('[data-sync-on]')?.addEventListener('click', async e => {
+    e.target.disabled = true;
+    await enableSync();
+    vProfile();
+    toast(`${icon('check', 18)} Sync ist an. Gib den Schlüssel auf deinem anderen Gerät ein.`, 4200);
+  });
+  const join = card.querySelector('[data-sync-join]');
+  join?.addEventListener('click', async () => { if (await joinWithKey(card.querySelector('#syncKeyIn').value, join)) render(); });
+  card.querySelector('#syncKeyIn')?.addEventListener('keydown', e => { if (e.key === 'Enter') join.click(); });
+  card.querySelector('[data-sync-now]')?.addEventListener('click', () => syncNow());
+  card.querySelector('[data-sync-share]')?.addEventListener('click', async () => {
+    const key = formatKey(syncInfo().key);
+    if (navigator.share) {
+      try { await navigator.share({ title: '¡Vamos! Sync-Schlüssel', text: `Mein ¡Vamos!-Sync-Schlüssel: ${key}` }); } catch (e) { /* abgebrochen */ }
+      return;
+    }
+    try { await navigator.clipboard.writeText(key); toast(`${icon('check', 18)} Schlüssel kopiert`); }
+    catch (e) { toast('Kopieren nicht möglich – bitte abschreiben.'); }
+  });
+  card.querySelector('[data-sync-off]')?.addEventListener('click', () => confirmBox('Sync ausschalten?',
+    'Dieses Gerät gleicht dann nicht mehr ab. Dein Fortschritt bleibt hier gespeichert. Mit deinem Schlüssel kannst du dich jederzeit wieder verbinden – notiere ihn dir vorher.',
+    'Ausschalten', () => { disableSync(); vProfile(); }));
+}
+
+onSync(info => {
+  const el = document.getElementById('syncStatus');
+  if (el) el.innerHTML = syncStatusHTML(info);
+});
+
+// Neuer Stand von einem anderen Gerät → Ansicht aktualisieren (nicht mitten in einer Übung)
+onChange((s, source) => {
+  if (source !== 'sync') return;
+  if (document.getElementById('runner').hidden && document.getElementById('onboard').hidden) {
+    const y = window.scrollY;
+    render();
+    window.scrollTo({ top: y });
+  }
+});
 
 function importData(text) {
   try {
     const data = JSON.parse(text);
     if (!data || typeof data !== 'object' || !data.srs || !data.profile) throw new Error('format');
-    confirmBox('Sicherung laden?', 'Dein aktueller Fortschritt auf diesem Gerät wird durch die Sicherung ersetzt.', 'Laden', () => {
+    confirmBox('Sicherung laden?', `Dein aktueller Fortschritt wird durch die Sicherung ersetzt${syncInfo().key ? ' – auch auf deinen verbundenen Geräten' : ''}.`, 'Laden', () => {
       replaceState(data); toast(`${icon('check', 18)} Sicherung geladen`); render();
     });
   } catch (e) { toast('Das ist keine gültige ¡Vamos!-Sicherung.'); }
@@ -594,7 +704,8 @@ function onboarding() {
         <li>${icon('chat', 22)}<span><b>Gespräche üben</b> wie vor Ort – mit Aussprache zum Nachhören.</span></li>
         <li>${icon('repeat', 22)}<span><b>Vokabeltrainer</b>, der dich genau zum richtigen Zeitpunkt abfragt.</span></li>
       </ul>
-      <button class="btn sun big wide" data-ob-next>Los geht’s</button>`,
+      <button class="btn sun big wide" data-ob-next>Los geht’s</button>
+      ${syncAvailable() ? '<button class="btn link wide" data-ob-sync>Schon auf einem anderen Gerät gelernt? Verbinden</button>' : ''}`,
     () => `
       <p class="kicker">1 / 3</p>
       <h2>Wie heißt du?</h2>
@@ -620,6 +731,12 @@ function onboarding() {
       ${canSpeak() ? `<button class="btn ghost wide" data-ob-test>${icon('speaker', 18)} Stimme anhören</button>` : ''}
       <button class="btn sun big wide" data-ob-done>Erste Lektion starten</button>
       <button class="btn link wide" data-ob-skip>Erst mal umschauen</button>`,
+    () => `
+      <h2>Mit deinem anderen Gerät verbinden</h2>
+      <p class="lead">Öffne auf deinem anderen Gerät <b>Profil → Geräte-Sync</b> und gib hier den Sync-Schlüssel ein. Dein Fortschritt kommt dann mit.</p>
+      <input class="big-input sync-big" id="obKey" maxlength="40" placeholder="XXXX-XXXX-XXXX-…" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false">
+      <button class="btn sun big wide" data-ob-join>Verbinden</button>
+      <button class="btn link wide" data-ob-back>Zurück</button>`,
   ];
   const draw = () => {
     o.innerHTML = `<div class="ob-inner">${steps[stepN]()}</div>`;
@@ -644,6 +761,16 @@ function onboarding() {
       if (start) startLesson(LESSONS.get('hola-1'));
     };
     o.querySelector('[data-ob-done]')?.addEventListener('click', () => finishOb(true));
+    o.querySelector('[data-ob-sync]')?.addEventListener('click', () => { stepN = steps.length - 1; draw(); o.querySelector('#obKey').focus(); });
+    o.querySelector('[data-ob-back]')?.addEventListener('click', () => { stepN = 0; draw(); });
+    const obJoin = o.querySelector('[data-ob-join]');
+    obJoin?.addEventListener('click', async () => {
+      if (!(await joinWithKey(o.querySelector('#obKey').value, obJoin))) return;
+      obJoin.textContent = 'Verbinden';
+      if (state.profile.onboarded) { o.hidden = true; o.innerHTML = ''; render(); }
+      else { draft.name = state.profile.name || draft.name; stepN = 1; draw(); }
+    });
+    o.querySelector('#obKey')?.addEventListener('keydown', e => { if (e.key === 'Enter') obJoin.click(); });
     o.querySelector('[data-ob-skip]')?.addEventListener('click', () => finishOb(false));
   };
   o.hidden = false;
@@ -676,6 +803,7 @@ if (!state.profile.onboarded) onboarding();
 if (checkBadges(false).length) save();
 
 initRemote(() => { render(); });
+startSync();
 
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

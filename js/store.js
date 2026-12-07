@@ -7,18 +7,21 @@ const DAY = 86400000;
 const fresh = () => ({
   v: 1,
   updatedAt: 0,
+  epoch: 0,                       // Zeitpunkt des letzten Zurücksetzens/Imports (für den Geräte-Sync)
+  profileAt: 0,                   // letzte Änderung der Einstellungen (für den Geräte-Sync)
   profile: { name: '', goal: 50, variant: 'es-MX', rate: 0.9, sfx: true, autoplay: true, speak: true, onboarded: false },
   xp: 0,
   days: {},                       // 'YYYY-MM-DD' → XP an diesem Tag
   streak: { count: 0, last: '', best: 0 },
   lessons: {},                    // lessonId → { level, best, at }
-  srs: {},                        // itemKey → { i: Intervall (Tage), e: Leichtigkeit, d: fällig (ms), r: Wdh., l: Fehler }
+  srs: {},                        // itemKey → { i: Intervall (Tage), e: Leichtigkeit, d: fällig (ms), r: Wdh., l: Fehler, t: zuletzt geübt (ms) }
   stats: { answers: 0, correct: 0, reviews: 0, dialogs: 0, perfect: 0 },
   badges: {},                     // badgeId → Zeitstempel
   favs: {},
 });
 
 export let state = load();
+let profileSeen = JSON.stringify(state.profile);
 const listeners = new Set();
 export const onChange = fn => listeners.add(fn);
 
@@ -41,12 +44,16 @@ function merge(base, data) {
 
 export function save() {
   state.updatedAt = Date.now();
+  const p = JSON.stringify(state.profile);
+  if (p !== profileSeen) { state.profileAt = state.updatedAt; profileSeen = p; }
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignorieren */ }
-  listeners.forEach(fn => fn(state));
+  listeners.forEach(fn => fn(state, 'local'));
 }
 
+// Ersetzt den Stand komplett (Sicherung laden). Gilt beim Geräte-Sync als neuer Ausgangspunkt.
 export function replaceState(data) {
   state = merge(fresh(), data);
+  state.epoch = Date.now();
   save();
 }
 
@@ -54,7 +61,55 @@ export function resetState() {
   const profile = state.profile;
   state = fresh();
   state.profile = { ...profile };
+  state.epoch = Date.now();
   save();
+}
+
+// Übernimmt einen abgeglichenen Stand vom Geräte-Sync (ohne ihn erneut als lokale Änderung zu melden).
+export function applySynced(data) {
+  state = merge(fresh(), data);
+  profileSeen = JSON.stringify(state.profile);
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignorieren */ }
+  listeners.forEach(fn => fn(state, 'sync'));
+}
+
+// Zwei Lernstände zusammenführen (Handy + Tablet). Es geht nichts verloren:
+// pro Wort gilt die zuletzt geübte Version, sonst jeweils das Beste aus beiden.
+// Wurde auf einem Gerät zurückgesetzt oder eine Sicherung geladen (epoch), gilt dieser Stand komplett –
+// außer beim ersten Verbinden eines Geräts (join), dann wird immer zusammengeführt.
+export function combine(x, y, { join = false } = {}) {
+  const a = merge(fresh(), JSON.parse(JSON.stringify(x)));
+  const b = merge(fresh(), JSON.parse(JSON.stringify(y)));
+  if (!join && a.epoch !== b.epoch) return a.epoch > b.epoch ? a : b;
+  const newer = b.profileAt > a.profileAt ? b : a;
+  const out = fresh();
+  out.profileAt = Math.max(a.profileAt, b.profileAt);
+  const keys = (p, q) => new Set([...Object.keys(p || {}), ...Object.keys(q || {})]);
+  out.epoch = Math.max(a.epoch, b.epoch);
+  out.updatedAt = Math.max(a.updatedAt, b.updatedAt);
+  out.profile = { ...newer.profile, onboarded: !!(a.profile.onboarded || b.profile.onboarded), name: newer.profile.name || a.profile.name || b.profile.name };
+  const rank = c => [c.t || 0, (c.r || 0) + (c.l || 0), c.d || 0];
+  const later = (p, q) => { const rp = rank(p), rq = rank(q); for (let i = 0; i < 3; i++) if (rp[i] !== rq[i]) return rq[i] > rp[i] ? q : p; return p; };
+  for (const k of keys(a.srs, b.srs)) {
+    const p = a.srs[k], q = b.srs[k];
+    out.srs[k] = !p ? q : !q ? p : later(p, q);
+  }
+  for (const k of keys(a.lessons, b.lessons)) {
+    const p = a.lessons[k] || {}, q = b.lessons[k] || {};
+    out.lessons[k] = { ...p, ...q, level: Math.max(p.level || 0, q.level || 0), best: Math.max(p.best || 0, q.best || 0), at: Math.max(p.at || 0, q.at || 0) };
+  }
+  for (const k of keys(a.days, b.days)) out.days[k] = Math.max(a.days[k] || 0, b.days[k] || 0);
+  for (const k of keys(a.stats, b.stats)) out.stats[k] = Math.max(a.stats[k] || 0, b.stats[k] || 0);
+  for (const k of keys(a.badges, b.badges)) out.badges[k] = Math.min(a.badges[k] || Infinity, b.badges[k] || Infinity);
+  for (const k of keys(a.favs, b.favs)) if (a.favs[k] || b.favs[k]) out.favs[k] = 1;
+  const sum = Object.values(out.days).reduce((n, v) => n + v, 0);
+  out.xp = Math.max(a.xp, b.xp, sum);
+  const learnedDays = Object.keys(out.days).filter(k => out.days[k] > 0).sort();
+  const last = learnedDays[learnedDays.length - 1] || '';
+  let count = 0;
+  for (let t = last ? Date.parse(last + 'T12:00:00') : 0; last && out.days[dayKey(t)] > 0; t -= DAY) count++;
+  out.streak = { count, last, best: Math.max(a.streak.best || 0, b.streak.best || 0, count) };
+  return out;
 }
 
 // ---- Datum ------------------------------------------------------------------
@@ -121,6 +176,7 @@ export function schedule(key, quality, now = Date.now()) {
   }
   c.i = Math.min(c.i, 180);
   c.d = now + jitter(c.i) * DAY;
+  c.t = now;
   state.srs[key] = c;
 }
 

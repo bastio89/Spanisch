@@ -326,7 +326,7 @@ body.running .nav { display: none; }
 .preview .more { display: block; color: var(--muted); font-size: 14px; font-weight: 700; padding: 6px 0 0 48px; }
 .sheet-actions { display: grid; gap: 10px; }
 .sheet .row { justify-content: flex-end; margin-top: 10px; }
-#toast { position: fixed; z-index: 90; left: 50%; bottom: calc(var(--navh) + var(--safe-b) + 14px); transform: translate(-50%, 20px); opacity: 0; background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 14px; font-weight: 800; display: flex; align-items: center; gap: 8px; transition: all .25s; max-width: calc(100vw - 32px); box-shadow: var(--shadow); }
+#toast { position: fixed; z-index: 90; left: 50%; bottom: calc(var(--navh) + var(--safe-b) + 14px); transform: translate(-50%, 20px); opacity: 0; background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 14px; font-weight: 800; display: flex; align-items: center; gap: 8px; transition: all .25s; width: max-content; max-width: min(calc(100vw - 32px), 520px); box-shadow: var(--shadow); }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---- Lektion ---- */
@@ -488,3 +488,16 @@ body.running .nav { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Geräte-Sync */
+.sync-status { display: flex; align-items: center; gap: 8px; font-weight: 800; margin: 0 0 12px; }
+.sync-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); flex: none; }
+.sync-dot.busy { background: var(--blue); animation: pulse 1s infinite; }
+.sync-dot.warn { background: var(--sun-d); }
+.sync-key { display: grid; gap: 4px; background: var(--soft); border: 2px dashed var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.sync-key > span { font-size: 13px; font-weight: 800; color: var(--muted); }
+.sync-key code { font: 800 17px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .03em; color: var(--ink); user-select: all; -webkit-user-select: all; }
+.sync-key code span { display: inline-block; white-space: nowrap; }
+.sync-in { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-transform: uppercase; letter-spacing: .03em; margin: 6px 0 8px; }
+.sync-big { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 18px !important; letter-spacing: .02em; text-transform: uppercase; }
+.sync-big::placeholder { text-transform: none; }
