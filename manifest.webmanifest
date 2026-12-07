@@ -1,0 +1,20 @@
+{
+  "name": "¡Vamos! Spanisch für unterwegs",
+  "short_name": "¡Vamos!",
+  "description": "Spanisch für die Reise: Lernpfade für echte Situationen, Gesprächsübungen und ein Vokabeltrainer mit Wiederholungsplan.",
+  "lang": "de",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2453d4",
+  "theme_color": "#2453d4",
+  "categories": ["education", "travel"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
