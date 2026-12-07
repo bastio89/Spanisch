@@ -1,18 +1,26 @@
-# ¡Vamos! – Spanisch für unterwegs
+# ¡Vamos! – Spanisch für Mexiko
 
-Eine spielerische Lern-App für Reise-Spanisch, gemacht fürs Handy und Tablet.
-Ziel: möglichst schnell echte Gespräche auf Reisen führen können.
+Eine spielerische Lern-App für Reise-Spanisch mit Fokus auf **Mexiko**, gemacht
+fürs Handy und Tablet. Ziel: möglichst schnell echte Gespräche auf der Reise
+führen können.
+
+**Online:** https://bastio89.github.io/Spanisch/ (nach dem Einrichten von
+GitHub Pages, siehe unten)
 
 ## Was die App kann
 
-- **10 Lernpfade für Reisesituationen**: Erste Begegnungen, Zahlen & Bezahlen,
-  Café & Bar, Restaurant, Hotel, Unterwegs (Weg, Bus & Bahn, Taxi), Einkaufen,
-  Smalltalk, Gesundheit & Notfall, Strand & Ausflüge. Insgesamt 32 Lektionen mit
-  287 Wörtern und Sätzen.
+- **10 Lernpfade für Reisesituationen in Mexiko**: Erste Begegnungen, Zahlen &
+  Bezahlen (Pesos), Café & Taquería, Restaurant, Hotel, Unterwegs (Weg, Fernbus,
+  Taxi & Flughafen), Mercado & Einkaufen, Smalltalk, Gesundheit & Notfall
+  (Notruf 911), Strand & Ausflüge (Cenotes, Pyramiden). Insgesamt 32 Lektionen
+  mit 295 Wörtern und Sätzen.
+- **Mexikanisches Spanisch**: typische Wörter und Wendungen wie „¿Mande?“,
+  „¡Qué padre!“, „Ahorita“, „jitomate“, „camión“, „regadera“, „camastro“, dazu
+  Landeskunde-Tipps (Trinkgeld, Leitungswasser, sichere Taxis, Sargassum …).
 - **Abwechslungsreiche Übungen**: Karteikarten, Auswahlaufgaben, Hörverstehen,
   Satzbau mit Wortkacheln, Tippen (mit Akzent-Tasten), Paare finden und
   Sprechübungen per Mikrofon, wo der Browser das unterstützt.
-- **Gesprächssimulation** am Ende jeder Lektion: Du antwortest dem Kellner, der
+- **Gesprächssimulation** am Ende jeder Lektion: Du antwortest dem Taquero, der
   Rezeptionistin oder dem Taxifahrer, so wie es vor Ort passieren würde.
 - **Vokabeltrainer mit Wiederholungsplan (Spaced Repetition)**: Gelernte Wörter
   werden nach 1 Tag, 3 Tagen, einer Woche usw. abgefragt. Fehler holen ein Wort
@@ -25,28 +33,25 @@ Ziel: möglichst schnell echte Gespräche auf Reisen führen können.
 - **Offline nutzbar** und als App installierbar (PWA). Fortschritt wird auf dem
   Gerät gespeichert, mit Sicherung/Import zum Übertragen auf ein anderes Gerät.
 - **Tägliche Erinnerung** als wiederkehrender Kalendertermin (.ics).
-- Aussprache wahlweise **Spanien** oder **Lateinamerika**.
+- Aussprache standardmäßig **mexikanisch**, umschaltbar auf Spanien.
 
-## Auf Handy oder Tablet nutzen
+## Auf GitHub Pages veröffentlichen
 
 Die App ist eine reine Web-App ohne Build-Schritt. Sie muss nur über **https**
-ausgeliefert werden, z. B. über GitHub Pages:
+ausgeliefert werden – GitHub Pages ist dafür ideal (für öffentliche
+Repositories kostenlos):
 
 1. Im Repository auf GitHub: **Settings → Pages**.
-2. Unter „Build and deployment“: Source **Deploy from a branch**, Branch wählen
-   (z. B. `main`), Ordner `/ (root)`, speichern.
+2. Unter „Build and deployment“: Source **Deploy from a branch**, Branch `main`,
+   Ordner `/ (root)`, **Save**.
 3. Nach ein bis zwei Minuten ist die App unter
-   `https://<benutzername>.github.io/<repository>/` erreichbar.
-
-Hinweis: GitHub Pages für private Repositories braucht einen kostenpflichtigen
-GitHub-Plan. Alternativ das Repository öffentlich machen oder einen anderen
-statischen Hoster nutzen (z. B. Netlify oder Cloudflare Pages: Ordner hochladen,
-fertig).
+   **https://bastio89.github.io/Spanisch/** erreichbar. Den Status siehst du
+   unter **Actions** („pages build and deployment“).
 
 Danach auf dem Gerät installieren:
 
-- **iPhone/iPad (Safari)**: Teilen → „Zum Home-Bildschirm“.
-- **Android (Chrome)**: Menü → „App installieren“.
+- **iPhone/iPad (Safari)**: Seite öffnen → Teilen-Symbol → „Zum Home-Bildschirm“.
+- **Android (Chrome)**: Seite öffnen → Menü (⋮) → „App installieren“.
 
 Lokal testen: im Projektordner `python3 -m http.server` starten und
 `http://localhost:8000` öffnen.
@@ -63,6 +68,7 @@ Lokal testen: im Projektordner `python3 -m http.server` starten und
 | `js/speech.js` | Sprachausgabe, Spracherkennung, Soundeffekte |
 | `js/app.js` | Ansichten: Lernen, Wiederholen, Sprachführer, Profil, Onboarding |
 | `sw.js` | Service Worker für Offline-Nutzung |
+| `.nojekyll` | Sagt GitHub Pages, die Dateien unverändert auszuliefern |
 
 ## Eigene Inhalte ergänzen
 
@@ -71,7 +77,8 @@ Neue Lektionen kommen in `js/content.js`. Eine Vokabel ist
 Ein Gespräch besteht aus Zeilen `['npc', spanisch, deutsch]` und
 `['me', [richtig], [falsch], [falsch]]`; die erste Antwort ist immer die richtige
 (die Reihenfolge wird beim Üben gemischt). `{name}` wird durch den Namen aus dem
-Profil ersetzt.
+Profil ersetzt. Die `id` einer Lektion nicht mehr ändern, sobald jemand damit
+gelernt hat – daran hängt der Fortschritt.
 
 Nach Änderungen an Dateien die Versionsnummer `CACHE` in `sw.js` erhöhen, damit
 installierte Apps die neue Version laden.

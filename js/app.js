@@ -422,7 +422,7 @@ function stampSVG(p, complete, partial) {
     <defs><path id="${id}" d="M60 60 m-43 0 a43 43 0 1 1 86 0 a43 43 0 1 1 -86 0"/></defs>
     <circle cx="60" cy="60" r="55" fill="none" stroke="currentColor" stroke-width="3.5" stroke-dasharray="${complete ? '0' : '5 5'}"/>
     <circle cx="60" cy="60" r="31" fill="none" stroke="currentColor" stroke-width="2"/>
-    <text font-size="10.5" font-weight="900" letter-spacing="1.5" fill="currentColor"><textPath href="#${id}">${esc(p.title.toUpperCase())} · ESPAÑA ·</textPath></text>
+    <text font-size="10.5" font-weight="900" letter-spacing="1.5" fill="currentColor"><textPath href="#${id}">${esc(p.title.toUpperCase())} · MÉXICO ·</textPath></text>
     <g transform="translate(42 42) scale(1.5)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icon(p.icon).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>
   </svg>`;
 }
@@ -489,7 +489,7 @@ function vProfile() {
       <div class="field"><span>Tagesziel</span>
         <div class="seg" role="radiogroup">${[[20, 'Locker'], [50, 'Normal'], [100, 'Ehrgeizig'], [150, 'Intensiv']].map(([v, l]) => `<button role="radio" aria-checked="${state.profile.goal === v}" class="${state.profile.goal === v ? 'on' : ''}" data-goal="${v}"><b>${l}</b><small>${v} XP</small></button>`).join('')}</div></div>
       <div class="field"><span>Aussprache</span>
-        <div class="seg" role="radiogroup">${[['es-ES', 'Spanien'], ['es-MX', 'Lateinamerika']].map(([v, l]) => `<button role="radio" aria-checked="${state.profile.variant === v}" class="${state.profile.variant === v ? 'on' : ''}" data-variant="${v}"><b>${l}</b></button>`).join('')}</div></div>
+        <div class="seg" role="radiogroup">${[['es-MX', 'Mexiko'], ['es-ES', 'Spanien']].map(([v, l]) => `<button role="radio" aria-checked="${state.profile.variant === v}" class="${state.profile.variant === v ? 'on' : ''}" data-variant="${v}"><b>${l}</b></button>`).join('')}</div></div>
       ${canSpeak() ? `
       <label class="field"><span>Stimme</span><select id="sVoice"><option value="">Automatisch (beste verfügbare)</option>${voices.map(v => `<option value="${esc(v.voiceURI)}" ${state.profile.voice === v.voiceURI ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></label>
       <label class="field"><span>Sprechtempo <output id="rateOut">${Math.round(state.profile.rate * 100)}%</output></span><input type="range" id="sRate" min="0.5" max="1.2" step="0.05" value="${state.profile.rate}"></label>
@@ -583,14 +583,14 @@ function confirmBox(title, text, okLabel, onOk) {
 function onboarding() {
   const o = document.getElementById('onboard');
   let stepN = 0;
-  const draft = { name: state.profile.name || '', goal: state.profile.goal || 50, variant: state.profile.variant || 'es-ES' };
+  const draft = { name: state.profile.name || '', goal: state.profile.goal || 50, variant: state.profile.variant || 'es-MX' };
   const steps = [
     () => `
       <div class="ob-pic">${sunScene(1)}${WAVES}</div>
       <h1>¡Vamos!</h1>
-      <p class="lead">Spanisch für deine Reise – in kurzen, spielerischen Lektionen.</p>
+      <p class="lead">Spanisch für deine Mexiko-Reise – in kurzen, spielerischen Lektionen.</p>
       <ul class="ob-list">
-        <li>${icon('route', 22)}<span><b>Lernpfade für echte Situationen</b> – Café, Restaurant, Hotel, Weg, Einkaufen, Notfall …</span></li>
+        <li>${icon('route', 22)}<span><b>Lernpfade für echte Situationen</b> – Café, Taquería, Restaurant, Hotel, Markt, Notfall …</span></li>
         <li>${icon('chat', 22)}<span><b>Gespräche üben</b> wie vor Ort – mit Aussprache zum Nachhören.</span></li>
         <li>${icon('repeat', 22)}<span><b>Vokabeltrainer</b>, der dich genau zum richtigen Zeitpunkt abfragt.</span></li>
       </ul>
@@ -610,11 +610,11 @@ function onboarding() {
       <button class="btn primary big wide" data-ob-next>Weiter</button>`,
     () => `
       <p class="kicker">3 / 3</p>
-      <h2>Wohin geht die Reise?</h2>
-      <p class="lead">Bestimmt die Aussprache der Stimme. Die Sätze funktionieren überall.</p>
+      <h2>Welche Aussprache möchtest du hören?</h2>
+      <p class="lead">Wortschatz und Situationen sind auf Mexiko zugeschnitten. Die Stimme kannst du jederzeit im Profil ändern.</p>
       <div class="ob-goals two">
+        <button class="goal-opt ${draft.variant === 'es-MX' ? 'on' : ''}" data-v="es-MX"><b>Mexiko</b><span>Fokus dieser App</span></button>
         <button class="goal-opt ${draft.variant === 'es-ES' ? 'on' : ''}" data-v="es-ES"><b>Spanien</b><span>Kastilisch</span></button>
-        <button class="goal-opt ${draft.variant === 'es-MX' ? 'on' : ''}" data-v="es-MX"><b>Lateinamerika</b><span>Mexiko & Co.</span></button>
       </div>
       ${canSpeak() ? `<button class="btn ghost wide" data-ob-test>${icon('speaker', 18)} Stimme anhören</button>` : ''}
       <button class="btn sun big wide" data-ob-done>Erste Lektion starten</button>

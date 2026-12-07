@@ -14,14 +14,14 @@ if (synth) {
 export const canSpeak = () => !!synth;
 
 const tag = v => (v.lang || '').replace('_', '-').toLowerCase();
-const GOOD = /(google|premium|enhanced|natural|neural|mónica|monica|paulina|jorge|helena|lucia|lucía|elvira|dalia|alvaro|álvaro)/i;
+const GOOD = /(google|premium|enhanced|natural|neural|mónica|monica|paulina|jorge|juan|helena|lucia|lucía|elvira|dalia|alvaro|álvaro)/i;
 
 export function spanishVoices() {
   return voices.filter(v => tag(v).startsWith('es'));
 }
 
 function pickVoice() {
-  const want = (state.profile.variant || 'es-ES').toLowerCase();
+  const want = (state.profile.variant || 'es-MX').toLowerCase();
   const es = spanishVoices();
   if (state.profile.voice) {
     const chosen = es.find(v => v.voiceURI === state.profile.voice);
@@ -41,7 +41,7 @@ export function say(text, { slow = false } = {}) {
   try {
     synth.cancel();
     const u = new SpeechSynthesisUtterance(cleanForSpeech(text));
-    u.lang = state.profile.variant || 'es-ES';
+    u.lang = state.profile.variant || 'es-MX';
     const v = pickVoice();
     if (v) { u.voice = v; u.lang = v.lang; }
     u.rate = slow ? 0.55 : (state.profile.rate || 0.9);
@@ -61,7 +61,7 @@ export function listen() {
     if (!SR) return reject(new Error('unsupported'));
     let done = false;
     const r = new SR();
-    r.lang = state.profile.variant || 'es-ES';
+    r.lang = state.profile.variant || 'es-MX';
     r.interimResults = false;
     r.maxAlternatives = 5;
     r.onresult = e => {

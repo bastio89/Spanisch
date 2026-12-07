@@ -160,7 +160,7 @@ export function buildReview(keys) {
 
 // ---- Ablauf -----------------------------------------------------------------------
 
-const PRAISE = ['¡Muy bien!', '¡Genial!', '¡Perfecto!', '¡Excelente!', '¡Eso es!', '¡Fenomenal!', '¡Bravo!'];
+const PRAISE = ['¡Muy bien!', '¡Genial!', '¡Perfecto!', '¡Excelente!', '¡Eso es!', '¡Qué padre!', '¡Bravo!'];
 let S = null;
 const $ = sel => S.root.querySelector(sel);
 

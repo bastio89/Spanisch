@@ -7,7 +7,7 @@ const DAY = 86400000;
 const fresh = () => ({
   v: 1,
   updatedAt: 0,
-  profile: { name: '', goal: 50, variant: 'es-ES', rate: 0.9, sfx: true, autoplay: true, speak: true, onboarded: false },
+  profile: { name: '', goal: 50, variant: 'es-MX', rate: 0.9, sfx: true, autoplay: true, speak: true, onboarded: false },
   xp: 0,
   days: {},                       // 'YYYY-MM-DD' → XP an diesem Tag
   streak: { count: 0, last: '', best: 0 },
